@@ -40,7 +40,7 @@ interface ChatApiService {
     suspend fun sendMessage(@Body chatMessage: ChatMessage): ChatMessage
 
     @GET("users")
-    suspend fun getActiveUser(): List <ActiveUser>
+    suspend fun getActiveUsers(): List <ActiveUser>
 
     @POST("users")
     suspend fun registerUser(@Body user: ActiveUser): ActiveUser
