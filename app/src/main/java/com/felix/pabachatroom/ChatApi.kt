@@ -20,6 +20,24 @@ data class ActiveUser(
     val username: String
 )
 
+data class GalleryItem(
+    val id: String? = null,
+    val sender: String,
+    val url: String
+)
+
+object GalleryClient {
+    private const val BASE_URL = "https://6b2966d29778255df633dc75.mockapi.io/api/v1/"
+
+    val service: GalleryApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(GalleryApiService::class.java)
+    }
+}
+
 object ChatClient {
     private const val BASE_URL = "https://6b101298c997849d0c515965.mockapi.io/apikelas/v1/"
 
@@ -30,6 +48,14 @@ object ChatClient {
             .build()
             .create(ChatApiService::class.java)
     }
+}
+
+interface GalleryApiService {
+    @GET("gallery")
+    suspend fun getGallery(): List<GalleryItem>
+
+    @POST("gallery")
+    suspend fun addImage(@Body item: GalleryItem): GalleryItem
 }
 
 interface ChatApiService {
