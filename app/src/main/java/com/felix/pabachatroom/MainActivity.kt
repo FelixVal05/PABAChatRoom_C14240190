@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var galleryAdapter: GalleryAdapter
     private lateinit var chatAdapter: ChatAdapter
     private var currentMessages: List<ChatMessage> = emptyList()
     private var savedUsername: String = ""
@@ -68,6 +69,12 @@ class MainActivity : AppCompatActivity() {
             adapter = chatAdapter
         }
 
+        galleryAdapter = GalleryAdapter(emptyList())
+        binding.rvGallery.apply {
+            layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
+            adapter = galleryAdapter
+        }
+
         updateSessionUI(savedUsername.isNotEmpty())
 
         binding.btnAuth.setOnClickListener {
@@ -90,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             while (isActive) {
                 loadMessages()
+                loadGallery()
                 delay(3000)
             }
         }
@@ -101,6 +109,27 @@ class MainActivity : AppCompatActivity() {
             if (savedUsername.isNotEmpty() && text.isNotEmpty()) {
                 binding.etMessage.text.clear()
                 sendNewMessage(savedUsername, text, selectedColorHex)
+            }
+        }
+
+        binding.btnFoto.setOnClickListener {
+            val url = binding.etMessage.text.toString().trim()
+
+            if (savedUsername.isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Login dulu",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else if (!url.startsWith("http")) {
+                Toast.makeText(
+                    this,
+                    "Masukkan URL gambar di kolom pesan",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                binding.etMessage.text.clear()
+                sendImage(savedUsername, url)
             }
         }
     }
@@ -171,6 +200,7 @@ class MainActivity : AppCompatActivity() {
         binding.etSender.isEnabled = !isLoggedIn
         binding.etMessage.isEnabled = isLoggedIn
         binding.btnSend.isEnabled = isLoggedIn
+        binding.btnFoto.isEnabled = isLoggedIn
         if (isLoggedIn) {
             binding.etSender.setText(savedUsername)
         }
@@ -201,6 +231,35 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(
                     this@MainActivity,
                     "Gagal kirim: ${e.localizedMessage}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    private suspend fun loadGallery() {
+        try {
+            val semua = GalleryClient.service.getGallery()
+            val terakhir = semua.takeLast(10).reversed()
+            galleryAdapter.updateData(terakhir)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun sendImage(sender: String, url: String) {
+        lifecycleScope.launch {
+            try {
+                GalleryClient.service.addImage(GalleryItem(sender = sender, url = url))
+                Toast.makeText(
+                    this@MainActivity,
+                    "Foto terkirim",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadGallery()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Gagal kirim foto: ${e.localizedMessage}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
